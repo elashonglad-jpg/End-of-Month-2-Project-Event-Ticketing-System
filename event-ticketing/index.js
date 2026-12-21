@@ -10,7 +10,8 @@ import userRoutes from "./Routes/userRoutes.js"
 const PORT = process.env.PORT
 const app = express()
     
-   
+
+
 
 //middleware
 app.use(express.json())
@@ -29,6 +30,7 @@ app.use("/users", userRoutes)
 app.get("/health", (req, res) => {
     res.json({status:"ok"})
 })
+
 
 const startSever = async () => {
     try {
