@@ -1,5 +1,6 @@
 import pool from "../Db/database.js";
-import bcrypt from "bcryptjs"
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 
 
 //add new user
@@ -16,12 +17,12 @@ export const addUser = async (req, res) => {
          if(password.length < 8) {
              return res.status(400).json({error:"Passwword must be atleast 8 characters"})
          }*/
-             //console.log(password)
+        //console.log(password)
         //harshing the password
-         const hashedPassword = await bcrypt.hash(password, 12); 
-         //console.log(hashedPassword)
+        const hashedPassword = await bcrypt.hash(password, 12);
+        //console.log(hashedPassword)
         const result = await pool.query(`INSERT INTO users (fullname, email, password, role) VALUES ($1, $2, $3, $4)
-                RETURNING * `, [fullname, email,  hashedPassword, role])
+                RETURNING * `, [fullname, email, hashedPassword, role])
 
         return res.status(201).json({
             "Message": "User registered successfully",
@@ -44,12 +45,12 @@ export const loginUser = async (req, res) => {
         if (!email || !password) {
             return res.status(400).json({ error: "Email and password required" });
         }
-        /*THIS- const { rows: users } = await pool.query(
-             "SELECT * FROM users WHERE email = $1",
-             [email]
-         );*/
+        const { rows: users } = await pool.query(
+            "SELECT * FROM users WHERE email = $1",
+            [email]
+        );
 
-        if (user.length === 0) {
+        if (users.length === 0) {
             return res.status(401).json({ error: "Invalid email or password" });
         }
 
