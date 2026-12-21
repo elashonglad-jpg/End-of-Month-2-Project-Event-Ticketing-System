@@ -11,8 +11,6 @@ const PORT = process.env.PORT
 const app = express()
     
 
-
-
 //middleware
 app.use(express.json())
 app.use("/users", userRoutes)

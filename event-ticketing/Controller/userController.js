@@ -54,8 +54,14 @@ export const loginUser = async (req, res) => {
             return res.status(401).json({ error: "Invalid email or password" });
         }
 
-        const user = user[0];
+        const user = users[0];
         const passwordMatch = await bcrypt.compare(password, user.password);
+
+        console.log({
+            foundEmail: user.email,
+            passwordMatch,
+            isActive: user.is_active,
+        })
 
         if (!passwordMatch || !user.is_active) {
             return res.status(401).json({ error: "Invalid email or password" })
@@ -85,8 +91,8 @@ export const loginUser = async (req, res) => {
 //get all users
 export const getAllUsers = async (req, res) => {
     try {
-        /*THIS- const users  = await pool.query(
-             "SELECT id, fullname, email, password, role, is_active, created_at FROM users");*/
+        const users = await pool.query(
+            "SELECT id, fullname, email, password, role, is_active, created_at FROM users")
         return res.json(users);
     } catch (error) {
         console.error(error)
