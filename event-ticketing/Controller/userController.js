@@ -107,18 +107,18 @@ export const getUserProfile = async (req, res) => {
     try {
         const userId = Number(req.params.id);
         // Check user permissions
-        if (req.userr.role !== "organiser" && req.user.id !== userId) {
+        if (req.user.role !== "organiser" && req.user.id !== userId) {
             return res.status(403).json({ error: "You can only view your profile" });
         }
         // Get user from PostgreSQL database
-        /* const result = await pool.query(
-              `SELECT id, fullname, email, role, is_active, created_at
+        const result = await pool.query(
+            `SELECT id, fullname, email, role, is_active, created_at
               FROM users
               WHERE id = $1`,
-             [userId]
-         );*/
+            [userId]
+        );
         // Check if user exists
-        if (users.length === 0) {
+        if (result.length === 0) {
             return res.status(404).json({ error: "User not found" })
         }
         return res.json(users[0])
