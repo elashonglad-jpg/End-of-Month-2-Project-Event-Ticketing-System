@@ -3,7 +3,7 @@ import pool from "../Db/database.js"
 
 //check whether user is logged in
 export const verifyToken = async (req, res, next) =>{
-    const token = req.headers.authorizaton?.split(" ")[1];
+    const token = req.headers.authorization?.split(" ")[1];
 
     if (!token){
         return res.status(401).json({
@@ -13,14 +13,17 @@ export const verifyToken = async (req, res, next) =>{
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        const result = await database.query(
-            "SELECT id, fullname, email, role, is_active FROM users WHERE id = $1"
+       // console.log(decoded)
+
+        const result = await pool.query(
+            "SELECT id, fullname, email, role, is_active FROM users WHERE id = $1",
             [decoded.id]
         );
-        if (users.lenth === 0 || !users[0].is_active){
+        console.log(result.rows)
+        if (result.rows.length === 0 || !result.rows[0].is_active){
             return res.status(401).json({error: "User not found or account inactive"});
         }
-        req.users[0];
+        req.user = result.rows[0];
        // const users = result.rows;
        next();
    
@@ -40,5 +43,3 @@ export const checkRole = (...roles) => {
     };
 };
 
-
-authMiddleware.js

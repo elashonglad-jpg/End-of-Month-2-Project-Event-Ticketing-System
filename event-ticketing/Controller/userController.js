@@ -118,10 +118,10 @@ export const getUserProfile = async (req, res) => {
             [userId]
         );
         // Check if user exists
-        if (result.length === 0) {
+        if (result.rows.length === 0) {
             return res.status(404).json({ error: "User not found" })
         }
-        return res.json(users[0])
+        return res.json(result.rows[0])
 
     } catch (error) {
         console.error("Error getting user profile:", error);
@@ -132,6 +132,7 @@ export const getUserProfile = async (req, res) => {
 
 //logout users
 export const logoutUser = (req, res) => {
+    console.log(error)
     return res.json({
         Message: "Logout successful.Remove the token from the client."
     })
