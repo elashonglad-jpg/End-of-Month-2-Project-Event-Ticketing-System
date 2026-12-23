@@ -6,14 +6,16 @@ import pool from './Db/database.js'
 dotenv.config()
 
 import userRoutes from "./Routes/userRoutes.js"
+import ticketRoutes from "./Routes/ticketRoutes.js"
 
 const PORT = process.env.PORT
 const app = express()
-    
+
 
 //middleware
 app.use(express.json())
 app.use("/users", userRoutes)
+app.use("/tickets", ticketRoutes)
 
 //test endpoint
 /*app.get("/", (req, res) =>{

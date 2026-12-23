@@ -132,8 +132,8 @@ export const getUserProfile = async (req, res) => {
 
 //logout users
 export const logoutUser = (req, res) => {
-    console.log(error)
+    
     return res.json({
-        Message: "Logout successful.Remove the token from the client."
+        message: "Logout successful. Remove the token from the client."
     })
 };
