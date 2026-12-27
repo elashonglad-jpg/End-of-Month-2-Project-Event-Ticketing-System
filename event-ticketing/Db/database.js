@@ -1,29 +1,23 @@
-//file that will create our connection pool
-import pg from "pg"
-import dotenv from "dotenv"
-import chalk from "chalk"
+import pg from "pg";
+import dotenv from "dotenv";
+import chalk from "chalk";
+import { fileURLToPath } from "node:url";
 
-dotenv.config();
+dotenv.config({ path: fileURLToPath(new URL("../../.env", import.meta.url)) });
 
-//declare & initialize our connection pool 
-const { Pool } = pg
+const { Pool } = pg;
 
-//connect the database
 const pool = new Pool({
-    host: process.env.DB_HOST,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME
-})
+  host: process.env.DB_HOST || "localhost",
+  port: Number(process.env.DB_PORT) || 5432,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  connectionTimeoutMillis: 5000
+});
 
-//succesfull connection
-pool.on("connect", () => {
-    console.log(chalk.green("Connection Successfull!!"))
-    })
+pool.on("error", (error) => {
+  console.error(chalk.red(`Unexpected PostgreSQL pool error: ${error.message}`));
+});
 
-    //if  error
-pool.on("error", () =>{
-    console.log(chalk.red("Connection failed error"))
-})
-
-export default pool
+export default pool;

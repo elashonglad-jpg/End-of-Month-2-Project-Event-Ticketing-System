@@ -1,18 +1,17 @@
-import database from "../Db/database.js"
+import { createBooking, listMyBookings } from "../services/bookingServices.js";
 
-//book tickets
-export const addBooking = async (req, res) => {
-    const connection = await database.getConnection();
+export async function addBooking(req, res) {
+  const eventId = Number(req.body.event_id); const quantity = Number(req.body.quantity);
+  if (!Number.isInteger(eventId) || eventId < 1 || !Number.isInteger(quantity) || quantity < 1) return res.status(400).json({ error: "Enter a valid event_id and quantity." });
+  try {
+    const result = await createBooking(req.user.id, eventId, quantity);
+    if (result.error === "event_not_found") return res.status(404).json({ error: "Event not found." });
+    if (result.error === "not_enough_tickets") return res.status(409).json({ error: `Only ${result.left} tickets are left.` });
+    return res.status(201).json({ message: "Booking created. Complete payment to receive tickets.", booking: result.booking });
+  } catch (error) { console.error(error.message); return res.status(500).json({ error: "Could not create booking." }); }
+}
 
-    try {
-        const { event_id, quantity } = req.body;
-        const ticketQuantity = Number(quantity)
-
-        if(!event_id || !Number.isInteger(ticketQuantity) || ticketQuantity <=0 ) {
-            return res.status(400).json({ error: "A valid event_id and quantity are required"})
-        }
-        
-    } catch (error) {
-        
-    }
+export async function getMyBookings(req, res) {
+  try { return res.json({ bookings: await listMyBookings(req.user.id) }); }
+  catch (error) { console.error(error.message); return res.status(500).json({ error: "Could not get bookings." }); }
 }

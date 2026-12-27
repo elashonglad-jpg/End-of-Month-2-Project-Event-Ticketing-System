@@ -1,44 +1,34 @@
-//import { useId, useImperativeHandle } from "react";
-/*import pool from "../Db/database.js";
+import pool from "../Db/database.js";
 
-
-// add new user
-export const addUserModel = async (fullname, email, password, role, is_active) => {
-    const result = await pool.query(
-        `INSERT INTO users (fullname, email, password, role, is_active)
-         VALUES ($1, $2, $3, $4, $5)
-         RETURNING *`,
-        [fullname, email, password, role, is_active]
-    );
-    return result.rows[0].id;
+// The database calls these columns name and password_hash.
+export const addUserModel = async (fullname, email, passwordHash, role) => {
+  const result = await pool.query(
+    `INSERT INTO users (name, email, password_hash, role, is_active)
+     VALUES ($1, $2, $3, $4, TRUE)
+     RETURNING id, name AS fullname, email, role, is_active`,
+    [fullname, email, passwordHash, role]
+  );
+  return result.rows[0];
 };
 
-// login Users
-export const loginUserModel = async (req, res) => {
-     const { rows: users } = await pool.query(
-            "SELECT * FROM users WHERE email = $1",
-            [email]
-        );
+export const loginUserModel = async (email) => {
+  const result = await pool.query(
+    `SELECT id, name AS fullname, email, password_hash AS password, role, is_active
+     FROM users WHERE email = $1`, [email]
+  );
+  return result.rows[0];
 };
 
-
-// get all users
 export const getAllUsersModel = async () => {
-    const result = await pool.query(
-        "SELECT id, fullname, email, password, role, is_active, created_at FROM users"
-    );
-    return result.rows;
+  const result = await pool.query(
+    `SELECT id, name AS fullname, email, role, is_active FROM users ORDER BY id`
+  );
+  return result.rows;
 };
 
-// get userProfile
 export const getUserProfileModel = async (id) => {
-    const result = await pool.query(
-        `SELECT id, fullname, email, role, is_active, created_at
-         FROM users
-         WHERE id = $1`,
-        [userId]
-    );
-    return result.rows[0];
+  const result = await pool.query(
+    `SELECT id, name AS fullname, email, role, is_active FROM users WHERE id = $1`, [id]
+  );
+  return result.rows[0];
 };
-
-*/

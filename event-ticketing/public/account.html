@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Account | Event Ticketing</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/account.js" defer></script>
+</head>
+<body>
+  <header class="header"><div class="container account-nav"><strong>Event Ticketing</strong><a href="/">Browse events</a></div></header>
+  <main class="container">
+    <section class="intro"><p class="eyebrow">Your account</p><h1>Sign up or log in</h1></section>
+    <div class="account-grid">
+      <form id="signup-form" class="account-form">
+        <h2>Create an account</h2>
+        <label for="fullname">Full name</label><input id="fullname" name="fullname" required autocomplete="name">
+        <label for="signup-email">Email</label><input id="signup-email" name="email" type="email" required autocomplete="email">
+        <label for="signup-password">Password</label><input id="signup-password" name="password" type="password" minlength="8" required autocomplete="new-password">
+        <label for="role">Role</label><select id="role" name="role"><option value="attendee">Attendee</option><option value="organiser">Organiser</option></select>
+        <button type="submit">Sign up</button><p id="signup-message" role="status" aria-live="polite"></p>
+      </form>
+      <form id="login-form" class="account-form">
+        <h2>Log in</h2>
+        <label for="login-email">Email</label><input id="login-email" name="email" type="email" required autocomplete="email">
+        <label for="login-password">Password</label><input id="login-password" name="password" type="password" required autocomplete="current-password">
+        <button type="submit">Log in</button><p id="login-message" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </main>
+</body>
+</html>
