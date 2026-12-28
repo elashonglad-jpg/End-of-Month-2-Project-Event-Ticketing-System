@@ -17,7 +17,7 @@ The app reads database settings from `.env` in the parent `endmonthproject` fold
 
 ## Set up the database
 
-Use pgAdmin to open the project database. Run `sql/user-fields.sql`, then `sql/schema.sql`, then `sql/ticket-delivery.sql` in the Query Tool. Existing accounts default to the attendee role until the team assigns their role.
+Use pgAdmin to open the project database. Run `sql/user-fields.sql`, then `sql/schema.sql`, then `sql/ticket-types.sql`, then `sql/ticket-delivery.sql` in the Query Tool. Existing accounts default to the attendee role until the team assigns their role.
 
 ## Ticket emails
 

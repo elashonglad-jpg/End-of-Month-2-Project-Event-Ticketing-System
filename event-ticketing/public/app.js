@@ -17,7 +17,9 @@ function showEvent(event) {
   if (event.description) addText(card, "p", event.description);
   addText(card, "p", `Date: ${new Date(event.event_date).toLocaleString()}`);
   addText(card, "p", `Venue: ${event.venue}`);
-  addText(card, "p", `Price: KSh ${Number(event.ticket_price).toLocaleString()}`);
+  for (const type of event.ticket_types || []) {
+    addText(card, "p", `${type.name}: KSh ${Number(type.price).toLocaleString()} · ${type.available} left`);
+  }
   addText(card, "p", `Tickets left: ${event.tickets_left}`);
   events.appendChild(card);
 }

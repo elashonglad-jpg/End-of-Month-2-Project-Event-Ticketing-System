@@ -34,3 +34,5 @@ button { border: 0; background: #315bb5; color: white; cursor: pointer; }
 #notice { color: #315bb5; font-weight: 600; }
 .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: .75rem; margin-bottom: .75rem; }
 .filter-grid input { width: 100%; }
+.type-row { border: 1px solid #dce2eb; padding: .8rem; margin-bottom: .75rem; border-radius: .5rem; }
+.type-row label { margin-bottom: .5rem; }
