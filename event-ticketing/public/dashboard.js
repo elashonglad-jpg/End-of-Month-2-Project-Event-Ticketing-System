@@ -229,13 +229,26 @@ if (!token || !user) {
     });
     await loadBookings(); await loadEvents(); notice("Booking created. Start payment from My bookings.");
   });
-  formAction("event-form", async () => {
-    const data = { title: byId("title").value, description: byId("description").value,
-      event_date: byId("event-date").value, venue: byId("venue").value,
-      ticket_types: readTypeRows() };
-    if (editingId) await api(`/events/${editingId}`, "PUT", data);
-    else await api("/events", "POST", data);
-    resetEventForm(); await loadEvents(); notice("Event saved.");
+  byId("event-form").addEventListener("invalid", () => {
+    byId("event-status").textContent = "Please complete the highlighted fields.";
+  }, true);
+  byId("event-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const status = byId("event-status");
+    const isEditing = Boolean(editingId);
+    status.textContent = "Saving event...";
+    try {
+      const data = { title: byId("title").value, description: byId("description").value,
+        event_date: byId("event-date").value, venue: byId("venue").value,
+        ticket_types: readTypeRows() };
+      if (isEditing) await api(`/events/${editingId}`, "PUT", data);
+      else await api("/events", "POST", data);
+      resetEventForm();
+      status.textContent = isEditing ? "Event updated successfully." : "Event created successfully.";
+      run(loadEvents);
+    } catch (error) {
+      status.textContent = error.message || "Could not save the event.";
+    }
   });
   formAction("checkin-form", async () => {
     await api("/tickets/check-in", "POST", { ticket_code: byId("ticket-code").value });
