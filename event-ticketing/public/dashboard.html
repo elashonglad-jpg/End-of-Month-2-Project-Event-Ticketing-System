@@ -31,6 +31,13 @@
           <button type="submit">Create booking</button>
         </form>
         <h3>My bookings</h3><div id="bookings"></div>
+        <section id="payment-summary" class="type-row" hidden>
+          <h3>M-Pesa payment summary</h3>
+          <p id="payment-details"></p>
+          <p id="payment-status" role="status">No payment request has been sent.</p>
+          <button type="button" id="record-payment">Record pending payment</button>
+          <button type="button" id="close-payment">Close</button>
+        </section>
       </section>
       <section id="tickets-panel" class="account-form panel" hidden>
         <h2>My tickets</h2><p>Tickets appear after payment is confirmed.</p><div id="my-tickets"></div>
@@ -42,7 +49,7 @@
           <label for="description">Description</label><textarea id="description"></textarea>
           <label for="event-date">Date and time</label><input id="event-date" type="datetime-local" required>
           <label for="venue">Venue</label><input id="venue" required>
-<h3>Ticket types</h3>
+<h3>Ticket types</h3><p>Enter a price and quantity for at least one type. Leave unused types blank or remove them.</p>
           <div id="type-rows"></div><button type="button" id="add-type">Add ticket type</button>
           <button type="submit" id="save-event">Create event</button>
           <button type="button" id="cancel-edit" hidden>Cancel edit</button>

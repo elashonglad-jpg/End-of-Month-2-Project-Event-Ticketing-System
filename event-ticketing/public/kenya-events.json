@@ -1,0 +1,26 @@
+[
+  {
+    "title": "RADA Music and Culture Festival",
+    "start_date": "2026-12-31", "end_date": "2026-12-31",
+    "venue": "Imani Grounds, Ruiru, Kenya", "category": "Music and culture",
+    "source_url": "https://radafestival.co.ke/", "image": "/images/festival.svg", "checked_on": "2026-12-28"
+  },
+  {
+    "title": "Poetry Slam Africa Festival 2027",
+    "start_date": "2027-01-24", "end_date": "2027-01-31",
+    "venue": "Nairobi, Kenya", "category": "Poetry and arts",
+    "source_url": "https://creativespills.org/events/", "image": "/images/poetry.svg", "checked_on": "2026-12-28"
+  },
+  {
+    "title": "Africa Tech Summit Nairobi 2027",
+    "start_date": "2027-02-10", "end_date": "2027-02-11",
+    "venue": "Sarit Expo Centre, Nairobi, Kenya", "category": "Technology and business",
+    "source_url": "https://www.africatechsummit.com/NAIROBI/", "image": "/images/tech.svg", "checked_on": "2026-12-28"
+  },
+  {
+    "title": "HSBC SVNS 2 Nairobi 2027",
+    "start_date": "2027-01-23", "end_date": "2027-01-24",
+    "venue": "Talanta Sports Stadium, Nairobi, Kenya", "category": "Rugby",
+    "source_url": "https://www.world.rugby/news/1050207/hsbc-svns-2-teams-confirmed-for-2027-as-race-to-la28-gathers-pace", "image": "/images/rugby.svg", "checked_on": "2026-12-28"
+  }
+]

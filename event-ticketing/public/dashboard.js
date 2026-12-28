@@ -72,7 +72,7 @@ function addTypeRow(type = {}) {
     const caption = document.createElement("label");
     caption.textContent = label;
     const input = document.createElement("input");
-    input.dataset.field = field; input.type = kind; input.value = value; input.required = true;
+    input.dataset.field = field; input.type = kind; input.value = value;
     if (field === "price") { input.min = "0"; input.step = "0.01"; }
     if (field === "capacity") { input.min = "1"; input.step = "1"; }
     caption.appendChild(input); row.appendChild(caption);
@@ -91,12 +91,21 @@ function renderTypeRows(types = ["Regular", "VIP", "VVIP", "Early Bird", "Studen
 }
 
 function readTypeRows() {
-  return [...byId("type-rows").children].map((row) => ({
-    id: row.dataset.id ? Number(row.dataset.id) : undefined,
-    name: row.querySelector('[data-field="name"]').value,
-    price: Number(row.querySelector('[data-field="price"]').value),
-    capacity: Number(row.querySelector('[data-field="capacity"]').value)
-  }));
+  const types = [];
+  for (const row of byId("type-rows").children) {
+    const name = row.querySelector('[data-field="name"]').value.trim();
+    const price = row.querySelector('[data-field="price"]').value;
+    const capacity = row.querySelector('[data-field="capacity"]').value;
+    // Starter rows with no price or quantity are optional.
+    if (price === "" && capacity === "") continue;
+    if (!name || price === "" || capacity === "" || Number(price) < 0 || !Number.isInteger(Number(capacity)) || Number(capacity) < 1) {
+      throw new Error("Each ticket type needs a name, price and positive quantity.");
+    }
+    types.push({ id: row.dataset.id ? Number(row.dataset.id) : undefined,
+      name, price: Number(price), capacity: Number(capacity) });
+  }
+  if (!types.length) throw new Error("Enter a price and quantity for at least one ticket type.");
+  return types;
 }
 async function loadEvents() {
   const { events } = await api("/events");
@@ -119,6 +128,18 @@ async function loadEvents() {
   }
 }
 
+let selectedPaymentBooking = null;
+const recordedPayments = new Set();
+
+function showPaymentSummary(booking) {
+  selectedPaymentBooking = booking;
+  byId("payment-summary").hidden = false;
+  byId("payment-details").textContent = `${booking.title} · ${booking.quantity} ticket(s) · KSh ${booking.total_amount}`;
+  const recorded = recordedPayments.has(booking.id);
+  byId("payment-status").textContent = recorded ? "Payment record is pending. No M-Pesa prompt has been sent." :
+    "Daraja is not connected yet. Recording a pending payment will not send an M-Pesa prompt.";
+  byId("record-payment").disabled = recorded;
+}
 async function loadBookings() {
   const { bookings } = await api("/bookings/mine");
   const list = byId("bookings");
@@ -126,10 +147,7 @@ async function loadBookings() {
   if (!bookings.length) item(list, "No bookings yet.");
   for (const booking of bookings) {
     const actions = booking.status === "pending" ? [
-      ["Start payment", async () => {
-        const result = await api("/payments/start", "POST", { booking_id: booking.id });
-        notice(result.message);
-      }],
+      ["Payment details", () => showPaymentSummary(booking)],
       ["Cancel booking", async () => {
         if (!confirm("Cancel this pending booking?")) return;
         await api(`/bookings/${booking.id}/cancel`, "PATCH");
@@ -186,6 +204,17 @@ if (!token || !user) {
   }));
   byId("logout").addEventListener("click", () => { sessionStorage.removeItem("ticketingToken"); sessionStorage.removeItem("ticketingUser"); location.href = "/"; });
   byId("cancel-edit").addEventListener("click", resetEventForm);
+  byId("close-payment").addEventListener("click", () => { byId("payment-summary").hidden = true; selectedPaymentBooking = null; });
+  byId("record-payment").addEventListener("click", () => run(async () => {
+    if (!selectedPaymentBooking) return;
+    const button = byId("record-payment");
+    button.disabled = true;
+    try {
+      const result = await api("/payments/start", "POST", { booking_id: selectedPaymentBooking.id });
+      recordedPayments.add(selectedPaymentBooking.id);
+      byId("payment-status").textContent = result.message;
+    } catch (error) { button.disabled = false; throw error; }
+  }));
   byId("add-type").addEventListener("click", () => {
     if (byId("type-rows").children.length >= 6) return notice("You can add up to six ticket types.");
     addTypeRow();

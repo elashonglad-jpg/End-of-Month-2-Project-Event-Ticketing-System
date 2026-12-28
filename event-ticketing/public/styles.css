@@ -36,3 +36,4 @@ button { border: 0; background: #315bb5; color: white; cursor: pointer; }
 .filter-grid input { width: 100%; }
 .type-row { border: 1px solid #dce2eb; padding: .8rem; margin-bottom: .75rem; border-radius: .5rem; }
 .type-row label { margin-bottom: .5rem; }
+.listing-image { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: .5rem; margin-bottom: .8rem; }
