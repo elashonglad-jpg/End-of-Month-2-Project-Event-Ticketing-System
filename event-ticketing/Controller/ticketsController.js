@@ -5,6 +5,12 @@ export async function getMyTickets(req, res) {
   catch (error) { console.error(error.message); return res.status(500).json({ error: "Could not get tickets." }); }
 }
 
+// The older route returns a list directly.
+export async function getMyTicketsLegacy(req, res) {
+  try { return res.json(await listMyTickets(req.user.id)); }
+  catch (error) { console.error(error.message); return res.status(500).json({ error: "Could not get tickets." }); }
+}
+
 export async function checkIn(req, res) {
   const code = req.body.ticket_code;
   if (typeof code !== "string" || !code.trim()) return res.status(400).json({ error: "Enter a ticket_code." });
