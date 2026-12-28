@@ -1,14 +1,16 @@
 import pool from "../Db/database.js";
 
 // List events. Search is optional.
-export async function listEvents(search = "") {
+export async function listEvents(search = "", venue = "", date = "") {
   const result = await pool.query(
     `SELECT e.*, u.name AS organiser_name,
        e.capacity - COALESCE((SELECT SUM(b.quantity) FROM bookings b
          WHERE b.event_id = e.id AND b.status <> 'cancelled'), 0) AS tickets_left
      FROM events e JOIN users u ON u.id = e.organiser_id
      WHERE e.event_date >= NOW() AND ($1 = '' OR e.title ILIKE '%' || $1 || '%')
-     ORDER BY e.event_date`, [search]
+       AND ($2 = '' OR e.venue ILIKE '%' || $2 || '%')
+       AND ($3 = '' OR (e.event_date >= NULLIF($3, '')::date AND e.event_date < NULLIF($3, '')::date + INTERVAL '1 day'))
+     ORDER BY e.event_date`, [search, venue, date]
   );
   return result.rows;
 }

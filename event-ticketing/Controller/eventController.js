@@ -1,7 +1,13 @@
 import { listEvents, createEvent, updateEvent, deleteEvent } from "../services/eventServices.js";
 
 export async function getAllEvents(req, res) {
-  try { return res.json({ events: await listEvents(req.query.search || "") }); }
+  const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+  const venue = typeof req.query.venue === "string" ? req.query.venue.trim() : "";
+  const date = typeof req.query.date === "string" ? req.query.date : "";
+  if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) {
+    return res.status(400).json({ error: "Enter a valid date." });
+  }
+  try { return res.json({ events: await listEvents(search, venue, date) }); }
   catch (error) { console.error(error.message); return res.status(500).json({ error: "Could not get events." }); }
 }
 

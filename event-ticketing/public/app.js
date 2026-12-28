@@ -1,5 +1,5 @@
 const form = document.querySelector("#search-form");
-const search = document.querySelector("#search");
+
 const events = document.querySelector("#events");
 const message = document.querySelector("#message");
 
@@ -26,7 +26,8 @@ async function loadEvents() {
   events.replaceChildren();
   message.textContent = "Loading events...";
   try {
-    const response = await fetch(`/events?search=${encodeURIComponent(search.value.trim())}`);
+    const filters = new URLSearchParams(new FormData(form));
+    const response = await fetch(`/events?${filters}`);
     if (!response.ok) throw new Error("Could not load events");
     const data = await response.json();
     data.events.forEach(showEvent);
@@ -41,3 +42,5 @@ form.addEventListener("submit", (event) => {
   loadEvents();
 });
 loadEvents();
+
+form.addEventListener("reset", () => setTimeout(loadEvents, 0));
