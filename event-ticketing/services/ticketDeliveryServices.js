@@ -6,13 +6,19 @@ export async function prepareTicketDelivery(bookingId) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    const locked = await client.query(
+      "SELECT id, quantity FROM bookings WHERE id=$1 AND status='paid' FOR UPDATE", [bookingId]
+    );
+    if (!locked.rows[0]) {
+      await client.query("ROLLBACK");
+      return false;
+    }
     const result = await client.query(
       `SELECT b.id, b.quantity, u.email, e.title, e.event_date, e.venue
        FROM bookings b JOIN users u ON u.id=b.attendee_id
        JOIN events e ON e.id=b.event_id
-       WHERE b.id=$1 AND b.status='paid'
-         AND EXISTS (SELECT 1 FROM payments p WHERE p.booking_id=b.id AND p.status='confirmed')
-       FOR UPDATE OF b`, [bookingId]
+       WHERE b.id=$1
+         AND b.id IN (SELECT booking_id FROM payments WHERE status='confirmed')`, [bookingId]
     );
     const booking = result.rows[0];
     if (!booking) {
@@ -51,8 +57,8 @@ export async function prepareTicketDelivery(bookingId) {
 export async function preparePendingTicketDeliveries() {
   const result = await pool.query(
     `SELECT b.id FROM bookings b WHERE b.status='paid'
-     AND EXISTS (SELECT 1 FROM payments p WHERE p.booking_id=b.id AND p.status='confirmed')
-     AND NOT EXISTS (SELECT 1 FROM ticket_email_jobs j WHERE j.booking_id=b.id)`
+     AND b.id IN (SELECT booking_id FROM payments WHERE status='confirmed')
+     AND b.id NOT IN (SELECT booking_id FROM ticket_email_jobs)`
   );
   for (const booking of result.rows) await prepareTicketDelivery(booking.id);
 }

@@ -129,16 +129,18 @@ async function loadEvents() {
 }
 
 let selectedPaymentBooking = null;
-const recordedPayments = new Set();
+const sentPrompts = new Set();
 
 function showPaymentSummary(booking) {
   selectedPaymentBooking = booking;
   byId("payment-summary").hidden = false;
   byId("payment-details").textContent = `${booking.title} · ${booking.quantity} ticket(s) · KSh ${booking.total_amount}`;
-  const recorded = recordedPayments.has(booking.id);
-  byId("payment-status").textContent = recorded ? "Payment record is pending. No M-Pesa prompt has been sent." :
-    "Daraja is not connected yet. Recording a pending payment will not send an M-Pesa prompt.";
-  byId("record-payment").disabled = recorded;
+  const sent = sentPrompts.has(booking.id);
+  byId("payment-status").textContent = sent ?
+    "M-Pesa prompt sent. Approve it on your phone, then check the payment status." :
+    "Enter your M-Pesa phone number to receive an STK push prompt.";
+  byId("record-payment").disabled = sent;
+  byId("check-payment").hidden = !sent;
 }
 async function loadBookings() {
   const { bookings } = await api("/bookings/mine");
@@ -208,12 +210,30 @@ if (!token || !user) {
   byId("record-payment").addEventListener("click", () => run(async () => {
     if (!selectedPaymentBooking) return;
     const button = byId("record-payment");
+    const phone = byId("mpesa-phone").value.trim();
+    if (!phone) { byId("payment-status").textContent = "Enter your M-Pesa phone number first."; return; }
     button.disabled = true;
     try {
-      const result = await api("/payments/start", "POST", { booking_id: selectedPaymentBooking.id });
-      recordedPayments.add(selectedPaymentBooking.id);
+      const result = await api("/payments/start", "POST", { booking_id: selectedPaymentBooking.id, phone });
+      sentPrompts.add(selectedPaymentBooking.id);
       byId("payment-status").textContent = result.message;
+      byId("check-payment").hidden = false;
     } catch (error) { button.disabled = false; throw error; }
+  }));
+  byId("check-payment").addEventListener("click", () => run(async () => {
+    if (!selectedPaymentBooking) return;
+    const { payment } = await api(`/payments/status/${selectedPaymentBooking.id}`);
+    if (payment.status === "confirmed" || payment.booking_status === "paid") {
+      sentPrompts.delete(selectedPaymentBooking.id);
+      byId("payment-status").textContent = `Payment confirmed${payment.mpesa_receipt ? ` · Receipt ${payment.mpesa_receipt}` : ""}. Your tickets are ready.`;
+      byId("check-payment").hidden = true;
+      await loadBookings(); await loadEvents(); await loadTickets();
+      notice("Payment confirmed. Tickets are available under My tickets.");
+    } else {
+      byId("payment-status").textContent = payment.status === "failed" ?
+        `Payment failed${payment.result_desc ? `: ${payment.result_desc}` : ""}. You can try again.` :
+        "Payment is still pending. Approve the prompt on your phone and check again.";
+    }
   }));
   byId("add-type").addEventListener("click", () => {
     if (byId("type-rows").children.length >= 6) return notice("You can add up to six ticket types.");

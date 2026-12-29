@@ -32,10 +32,13 @@
         </form>
         <h3>My bookings</h3><div id="bookings"></div>
         <section id="payment-summary" class="type-row" hidden>
-          <h3>M-Pesa payment summary</h3>
+          <h3>M-Pesa payment</h3>
           <p id="payment-details"></p>
+          <label for="mpesa-phone">M-Pesa phone number</label>
+          <input id="mpesa-phone" type="tel" inputmode="tel" placeholder="0712345678" autocomplete="tel" required>
           <p id="payment-status" role="status">No payment request has been sent.</p>
-          <button type="button" id="record-payment">Record pending payment</button>
+          <button type="button" id="record-payment">Send M-Pesa prompt</button>
+          <button type="button" id="check-payment" hidden>Check payment status</button>
           <button type="button" id="close-payment">Close</button>
         </section>
       </section>
