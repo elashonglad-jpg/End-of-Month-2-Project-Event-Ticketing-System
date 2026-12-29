@@ -55,6 +55,8 @@ Where the code lives:
 
 ## M-Pesa payments (Daraja) setup
 
+**New to this? Follow [MPESA-SETUP.md](MPESA-SETUP.md) first — it explains `.env`, Daraja accounts, sandbox keys and ngrok step by step.**
+
 Add these settings to the private `.env`:
 
 - `MPESA_ENV` — `sandbox` (default) or `production`
