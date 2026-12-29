@@ -128,9 +128,13 @@ async function loadEvents() {
   }
 }
 
+// ---- M-Pesa payment panel ----
+// selectedPaymentBooking is the booking whose "Payment details" button was clicked.
+// sentPrompts remembers which bookings already had an STK push sent this session.
 let selectedPaymentBooking = null;
 const sentPrompts = new Set();
 
+// Show the payment box with the booking amount and a phone number input.
 function showPaymentSummary(booking) {
   selectedPaymentBooking = booking;
   byId("payment-summary").hidden = false;
@@ -207,6 +211,7 @@ if (!token || !user) {
   byId("logout").addEventListener("click", () => { sessionStorage.removeItem("ticketingToken"); sessionStorage.removeItem("ticketingUser"); location.href = "/"; });
   byId("cancel-edit").addEventListener("click", resetEventForm);
   byId("close-payment").addEventListener("click", () => { byId("payment-summary").hidden = true; selectedPaymentBooking = null; });
+  // "Send M-Pesa prompt": ask the backend to start an STK push to the entered phone.
   byId("record-payment").addEventListener("click", () => run(async () => {
     if (!selectedPaymentBooking) return;
     const button = byId("record-payment");
@@ -220,6 +225,7 @@ if (!token || !user) {
       byId("check-payment").hidden = false;
     } catch (error) { button.disabled = false; throw error; }
   }));
+  // "Check payment status": ask the backend if Safaricom's callback has confirmed payment.
   byId("check-payment").addEventListener("click", () => run(async () => {
     if (!selectedPaymentBooking) return;
     const { payment } = await api(`/payments/status/${selectedPaymentBooking.id}`);

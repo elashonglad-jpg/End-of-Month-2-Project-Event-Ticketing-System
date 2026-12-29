@@ -27,7 +27,33 @@ Use pgAdmin to open the project database. Run these scripts in the Query Tool in
 
 Existing accounts default to the attendee role until the team assigns their role.
 
-## M-Pesa payments (Daraja)
+## M-Pesa in plain English (start here)
+
+If you are new to payments, think of it like this:
+
+- **Our server** saves a payment with status `pending` before contacting Safaricom.
+- **STK push** is the M-Pesa PIN prompt that pops up on the customer's phone.
+- **CheckoutRequestID** is the ticket number Safaricom gives that prompt. We save it so we can match Safaricom's reply to the right booking.
+- **Callback** is Safaricom calling our server back after the customer types their PIN. It is *not* someone using our website — it is an automatic request from Safaricom.
+- **`ResultCode: 0`** means the customer paid. Any other number means cancelled or failed.
+- **Idempotent** means receiving the same callback twice is safe: we only confirm the payment once, so we never create duplicate tickets.
+
+The whole cycle:
+
+```
+Customer (dashboard)  -->  POST /payments/start  -->  Our server saves "pending" payment
+Our server            -->  Daraja STK push       -->  Customer enters PIN on phone
+Safaricom             -->  POST /payments/mpesa-callback (with CheckoutRequestID + ResultCode)
+Our server            -->  payment "confirmed", booking "paid" --> ticket codes + email queued
+Customer (dashboard)  -->  GET /payments/status/:bookingId  -->  sees confirmation
+```
+
+Where the code lives:
+- `Controller/paymentController.js` — checks the HTTP request and returns responses.
+- `services/paymentServices.js` — the Daraja calls, database updates and callback handling (heavily commented).
+- `sql/mpesa-payments.sql` — adds the M-Pesa columns to the `payments` table.
+
+## M-Pesa payments (Daraja) setup
 
 Add these settings to the private `.env`:
 
@@ -45,6 +71,14 @@ Flow:
 2. Daraja calls `POST /payments/mpesa-callback`. The callback is idempotent: on `ResultCode: 0` it marks the payment `confirmed` and the booking `paid`; otherwise the payment becomes `failed` and the attendee can retry.
 3. `GET /payments/status/:bookingId` lets the dashboard show the current payment status.
 4. Once payment is confirmed, ticket codes and an email job are created immediately.
+
+### If it does not work
+
+- `"M-Pesa settings are not configured in .env"` — one or more `MPESA_*` keys are missing or still blank.
+- `"M-Pesa settings are not configured"` / `502 Could not send M-Pesa prompt` — usually wrong sandbox credentials, shortcode or passkey, or no internet access.
+- The prompt never arrives — check that the phone is a valid Kenyan number (`0712...`), and that `MPESA_CALLBACK_URL` is a public HTTPS URL (Safaricom cannot reach `localhost`).
+- The payment succeeded on the phone but the booking is still `pending` — Safaricom could not reach your callback URL, or `sql/mpesa-payments.sql` was not run. Check the terminal output and the `payments` table.
+- `"A payment request is already pending for this booking"` — an STK push is already on the phone; approve it or wait for it to expire.
 
 ## Ticket emails
 
