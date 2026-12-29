@@ -98,38 +98,124 @@ export const initiatePayment = async (req, res) => {
             body: JSON.stringify(payload)
         });
 
-        const data = await response.json();
+        const mpesaResponse = await response.json();
 
-        if (!response.ok || data.ResponseCode !== "0") {
-            return res.status(502).json({
-                error: "M-Pesa payment request failed",
-                details: data.errorMessage || data.ResponseDescription
+        if (!response.ok) {
+            return res.status(response.status).json({
+                error: mpesaResponse.errorMessage || "Could not initiate M-pesa payment"
             });
         }
 
-        await database.query(
-            `INSERT INTO payments
-                     (booking_id, phone, amount, checkout_request_id, merchant_request_id, status)
-                     VALUES ($1, $2, $3, $4, $5, 'pending')`,
-            [
-                booking.id,
-                formattedPhone,
-                amount,
-                data.CheckoutRequestID,
-                data.MerchantRequestID
-            ]
-        );
-
         return res.status(200).json({
-            Message: "Payment request sent. Check your phone and enter your M-Pesa PIN.",
-            checkoutRequestId: data.CheckoutRequestID
+            message: "M-pesa payment request sent",
+            data: mpesaResponse
         });
-
     } catch (error) {
-        console.error(error);
-
+        console.error("Payment initiation error:", error);
         return res.status(500).json({
-            error: "Could not initiate payment"
+            error: error.message || "Could not initiate M-pesa payment"
         });
     }
-};
+}
+
+//receive M-PESA callback
+export const mpesaCallback = async (req, res) => {
+    const connection = await database.connect();
+
+    try {
+        const callback = req.body?.Body?.stkCallback;
+
+        if (!callback) {
+            return res.status(400).json({
+                error: "Invalid callback data"
+            })
+        }
+
+        await connection.query("BIGIN");
+
+        const result = await connection.query(
+            "SELECT * FROM payments WHERE checkout_request_id = $1 FOR UPDATE",
+            [callback.checkoutRequestID]
+        );
+
+        const payments = payments = result.rows;
+
+        if (payments.length === 0) {
+            await connection.query("ROLLBACK");
+            return res.json({
+                ResultCode: 0,
+                ResultDesc: "Callback received"
+            });
+        }
+
+        const payment = payments[0]
+
+        //process callback only once
+        if (payment.status !== "pending") {
+            await connection.query("COMMIT");
+
+            return res.json({
+                ResultCode: 0,
+                ResultDesc: "Callback already processed"
+            });
+        }
+
+        if (callback.ResultCode === 0) {
+
+            const items = callbackMetadata?.item || [];
+
+            const receipt = items.find(
+                item => item.Name === "MpesaReceiptNumber"
+            )?.value || null;
+
+            await connection.query(
+                `UPDATE payments
+                SET status = 'success',
+                    mpesa_receipt = $1,
+                    callback_data = $2
+                WHERE id = $3`,
+                [receipt, JSON.stringify(req.body), payment.id]
+            );
+            const bookingResult = await connection.query(
+                "SELECT * FROM bookings WHERE id = $1 FOR UPDATE",
+                [payment.booking_id]
+            );
+
+            const booking = bookingResult.rows;
+
+            if (booking.length > 0 && bookings[0].status === "pending") {
+
+                const booking = booking[0];
+
+                await connection.query(
+                    "UPDATE bookings SET status = 'confirmed' WHERE id = $1",
+                    [booking.id]
+                );
+
+                //create one unique ticket for every ticket purchased
+                for (let i = 0; i < booking.quantity; i++) {
+                    const ticketCode = crypto.randomUUID();
+
+                    await connection.query(
+                        `INSERT INTO tickets
+                        (booking_id, attendee_id, event_id, ticket_code)
+                        VALUES ($1, $2, $3, $4)`,
+                        [
+                             booking.id,
+                            booking.attendee_id,
+                            booking.event_id,
+                            ticketCode
+
+                        ]
+                    );
+                }
+
+
+            }
+
+        }
+    } catch (error) {
+
+    }
+
+}
