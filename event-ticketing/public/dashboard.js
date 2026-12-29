@@ -144,6 +144,7 @@ function showPaymentSummary(booking) {
     "M-Pesa prompt sent. Approve it on your phone, then check the payment status." :
     "Enter your M-Pesa phone number to receive an STK push prompt.";
   byId("record-payment").disabled = sent;
+  byId("record-payment").title = sent ? "M-Pesa prompt already sent for this booking." : "";
   byId("check-payment").hidden = !sent;
 }
 async function loadBookings() {
@@ -212,35 +213,48 @@ if (!token || !user) {
   byId("cancel-edit").addEventListener("click", resetEventForm);
   byId("close-payment").addEventListener("click", () => { byId("payment-summary").hidden = true; selectedPaymentBooking = null; });
   // "Send M-Pesa prompt": ask the backend to start an STK push to the entered phone.
-  byId("record-payment").addEventListener("click", () => run(async () => {
+  // Show errors inside this panel (not in the notice at the top of the page).
+  byId("record-payment").addEventListener("click", async () => {
     if (!selectedPaymentBooking) return;
     const button = byId("record-payment");
+    const status = byId("payment-status");
     const phone = byId("mpesa-phone").value.trim();
-    if (!phone) { byId("payment-status").textContent = "Enter your M-Pesa phone number first."; return; }
+    if (!phone) { status.textContent = "Enter your M-Pesa phone number first."; return; }
     button.disabled = true;
+    status.textContent = "Sending M-Pesa prompt...";
     try {
       const result = await api("/payments/start", "POST", { booking_id: selectedPaymentBooking.id, phone });
       sentPrompts.add(selectedPaymentBooking.id);
-      byId("payment-status").textContent = result.message;
+      status.textContent = result.message;
+      button.title = "M-Pesa prompt already sent for this booking.";
       byId("check-payment").hidden = false;
-    } catch (error) { button.disabled = false; throw error; }
-  }));
-  // "Check payment status": ask the backend if Safaricom's callback has confirmed payment.
-  byId("check-payment").addEventListener("click", () => run(async () => {
-    if (!selectedPaymentBooking) return;
-    const { payment } = await api(`/payments/status/${selectedPaymentBooking.id}`);
-    if (payment.status === "confirmed" || payment.booking_status === "paid") {
-      sentPrompts.delete(selectedPaymentBooking.id);
-      byId("payment-status").textContent = `Payment confirmed${payment.mpesa_receipt ? ` · Receipt ${payment.mpesa_receipt}` : ""}. Your tickets are ready.`;
-      byId("check-payment").hidden = true;
-      await loadBookings(); await loadEvents(); await loadTickets();
-      notice("Payment confirmed. Tickets are available under My tickets.");
-    } else {
-      byId("payment-status").textContent = payment.status === "failed" ?
-        `Payment failed${payment.result_desc ? `: ${payment.result_desc}` : ""}. You can try again.` :
-        "Payment is still pending. Approve the prompt on your phone and check again.";
+    } catch (error) {
+      status.textContent = error.message;
+      button.disabled = false;
     }
-  }));
+  });
+  // "Check payment status": ask the backend if Safaricom's callback has confirmed payment.
+  byId("check-payment").addEventListener("click", async () => {
+    if (!selectedPaymentBooking) return;
+    const status = byId("payment-status");
+    status.textContent = "Checking payment status...";
+    try {
+      const { payment } = await api(`/payments/status/${selectedPaymentBooking.id}`);
+      if (payment.status === "confirmed" || payment.booking_status === "paid") {
+        sentPrompts.delete(selectedPaymentBooking.id);
+        status.textContent = `Payment confirmed${payment.mpesa_receipt ? ` · Receipt ${payment.mpesa_receipt}` : ""}. Your tickets are ready.`;
+        byId("check-payment").hidden = true;
+        await loadBookings(); await loadEvents(); await loadTickets();
+        notice("Payment confirmed. Tickets are available under My tickets.");
+      } else {
+        status.textContent = payment.status === "failed" ?
+          `Payment failed${payment.result_desc ? `: ${payment.result_desc}` : ""}. You can try again.` :
+          "Payment is still pending. Approve the prompt on your phone and check again.";
+      }
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
   byId("add-type").addEventListener("click", () => {
     if (byId("type-rows").children.length >= 6) return notice("You can add up to six ticket types.");
     addTypeRow();
