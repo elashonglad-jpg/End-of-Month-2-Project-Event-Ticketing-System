@@ -85,8 +85,117 @@ export const addBooking = async (req, res) => {
 //get attendee bookings
 export const getMyBookings = async (req, res) => {
     try {
-        
+        const result = await database.query(
+            `SELECT b.* e.title, e.event_date, e.venue
+            FROM bookings b
+            JOIN events e ON b.event_id = e.id
+            WHERE b.attendee_id = $1
+            ORDER BY b.created_at DESC`,
+            [req.user.id]
+        );
+
+        const booking = result.rows;
+
+        return res.json(bookings);
+
     } catch (error) {
+        console.error(error);
+
+        return res.status(500).json({
+            error: "Could not get bookings"
+        });
         
+    }
+}
+
+//get one booking
+export const getOneBooking = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const result = await database.query(
+            `SELECT b.*, e.title, e.event_date, e.venue
+            FROM bookings b
+            JOIN events e ON b.event_id = e.id
+            WHERE b.id = $1 AND b.attendee_id = $2`,
+            [id, req.user.id]
+        )
+
+        const bookings = result.rows;
+
+        if (bookings.length === 0) {
+            result res.status(404).json({
+                error: "Booking not found"
+            });
+        }
+
+        return res.json(booking[0]);
+
+    } catch (error) {
+        console.error(error);
+
+        return res.status(500).json({
+            error: "Could not get booking"
+        })
+        
+    }
+};
+
+//cancel pending booking
+export const cancelBooking = async (req, res) => {
+    const connection = await database.connect();
+
+    try {
+        const { id } = req.params;
+
+        await connection.query("BIGIN")
+
+        const result = await connection.query(
+            "SELECT * FROM bookings WHERE id = $1 AND attendee_id = $2 FOR UPDATE",
+            [id, req.user.id]
+        );
+
+        const bookings = result.rows;
+
+        if (bookings.length === 0) {
+            await connection.query("ROLLBACK");
+
+            return res.status(404).json({
+                error: "Booking  not found"
+            });
+        }
+
+        const booking = bookings[0];
+
+        if (booking.status !== "pending") {
+            await connection.query("ROLLBACK");
+
+            return res.status(400).json({
+                error: "Only pending bookings can be cancelled"
+            })
+        }
+
+        await connection.query(
+            "UPDATE events SET ticket_sold = tickets_sold - $1 WHERE id = $2",
+            [booking.quantity, booking.event_id]
+        )
+
+        await connection.query("COMMIT");
+
+        return res.json({
+            Message: "Booking cancelled successfully"
+        });
+
+    } catch (error) {
+        await connection.query("ROLLBACK");
+
+        console.error(error);
+
+        return res.status(500).json({
+            error: "Could not cancel booking"
+        });
+        
+    } finally {
+        connection.release();
     }
 }
