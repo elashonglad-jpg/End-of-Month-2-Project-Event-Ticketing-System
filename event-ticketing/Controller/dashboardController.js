@@ -79,7 +79,7 @@ export const getMyEventsDashboard = async (req, res) => {
 };
 
 //get dashboard for all organiser events
-export const getMyEventsDashboard = async (req, res) => {
+export const getAllMyEventsDashboard = async (req, res) => {
     try {
        const result = await database.query(
                    `SELECT
