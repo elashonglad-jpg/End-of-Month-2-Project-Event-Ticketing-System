@@ -258,7 +258,7 @@ export const deleteEvent = async (req, res) =>{
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            error: "Could not delet event"
+            error: "Could not delete event"
         });
         
     }

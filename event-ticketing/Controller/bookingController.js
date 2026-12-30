@@ -1,0 +1,92 @@
+import database from "../Db/database.js"
+
+//book tickets
+export const addBooking = async (req, res) => {
+    const connection = await database.connect();
+
+    try {
+        const { event_id, quantity } = req.body;
+        const ticketQuantity = Number(quantity);
+
+        if (!event_id || !Number.isInteger(ticketQuantity) || ticketQuantity <= 0) {
+            return res.status(400).json({
+                error: "A valid event_id and quantity are required"
+            })
+        }
+
+        await connection.query("BIGIN")
+
+        //lock event row so two bookings cannot take the same remaining tickets
+        const result = await connection.query(
+            "SELECT * FROM events WHERE id = $1 AND status = 'upcoming' FOR UPDATE",
+            [event_id]
+        );
+
+        const events = result.rows;
+
+        if (events.length === 0) {
+            await connection.query("ROLLBACK");
+
+            return res.status(404).json({
+                error: "Event not found or unavailable"
+            });
+        }
+
+        const event = events[0];
+
+        const remainingTickets = Number(event.capacity) - Number(event.ticket_sold);
+
+        if (ticketQuantity > remainingTickets) {
+            await connection.query("ROLLBACK");
+
+            return res.status(400).json({
+                error: "Not enough tickets remaining"
+            });
+        }
+
+        const totalAmount = Number(event.event_price) * ticketQuantity;
+
+        const bookingResult = await connection.query(
+            `INSERT INTO bookings
+            (attendee_id, event_id, quantity, total_amount, status)
+            VALUES ($1, $2, $3, $4, 'pending')
+            RETURNING id`,
+            [req.user.id, event_id]
+        );
+
+        await connection.query(
+            "UPDATE events SET tickets_sold = tickets_sold + $1 WHERE id = $2",
+        [ticketQuantity, event_id]
+        );
+
+        await connection.query("COMMIT");
+
+        return res.status(201).json({
+            Message: "Booking created. Complete payment to receive your ticket.",
+            bookingId: bookingResult.rows[0].id,
+            quantity: ticketQuantity,
+            totalAmount
+        });
+
+    } catch (error) {
+        await connection.query("ROLLBACK");
+
+        console.error(error);
+
+        return res.status(500).json({
+            error:"Could not create booking"
+        })
+   
+    } finally {
+        connection.release();
+    }
+};
+
+//get attendee bookings
+export const getMyBookings = async (req, res) => {
+    try {
+        
+    } catch (error) {
+        
+    }
+}
