@@ -7,8 +7,12 @@ dotenv.config()
 
 import userRoutes from "./Routes/userRoutes.js"
 import ticketRoutes from "./Routes/ticketRoutes.js"
+import eventRoutes from "./Routes/eventRoutes.js"
+import bookingRoutes from "./Routes/bookingRoutes.js"
+import paymentRoutes from "./Routes/paymentRoutes.js"
+import dashboardRoutes from "./Routes/dashboardRoutes.js"
 
-const PORT = process.env.PORT
+const PORT = Number(process.env.PORT) || 3001
 const app = express()
 
 
@@ -16,6 +20,10 @@ const app = express()
 app.use(express.json())
 app.use("/users", userRoutes)
 app.use("/tickets", ticketRoutes)
+app.use("/events", eventRoutes)
+app.use("/bookings", bookingRoutes)
+app.use("/payments", paymentRoutes)
+app.use("/dashboard", dashboardRoutes)
 
 //test endpoint
 /*app.get("/", (req, res) =>{

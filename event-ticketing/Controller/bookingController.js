@@ -14,7 +14,7 @@ export const addBooking = async (req, res) => {
             })
         }
 
-        await connection.query("BIGIN")
+        await connection.query("BEGIN")
 
         //lock event row so two bookings cannot take the same remaining tickets
         const result = await connection.query(
@@ -34,7 +34,7 @@ export const addBooking = async (req, res) => {
 
         const event = events[0];
 
-        const remainingTickets = Number(event.capacity) - Number(event.ticket_sold);
+        const remainingTickets = Number(event.capacity) - Number(event.tickets_sold);
 
         if (ticketQuantity > remainingTickets) {
             await connection.query("ROLLBACK");
@@ -44,14 +44,14 @@ export const addBooking = async (req, res) => {
             });
         }
 
-        const totalAmount = Number(event.event_price) * ticketQuantity;
+        const totalAmount = Number(event.ticket_price) * ticketQuantity;
 
         const bookingResult = await connection.query(
             `INSERT INTO bookings
             (attendee_id, event_id, quantity, total_amount, status)
             VALUES ($1, $2, $3, $4, 'pending')
             RETURNING id`,
-            [req.user.id, event_id]
+            [req.user.id, event_id, ticketQuantity, totalAmount]
         );
 
         await connection.query(
@@ -86,7 +86,7 @@ export const addBooking = async (req, res) => {
 export const getMyBookings = async (req, res) => {
     try {
         const result = await database.query(
-            `SELECT b.* e.title, e.event_date, e.venue
+            `SELECT b.*, e.title, e.event_date, e.venue
             FROM bookings b
             JOIN events e ON b.event_id = e.id
             WHERE b.attendee_id = $1
@@ -96,7 +96,7 @@ export const getMyBookings = async (req, res) => {
 
         const booking = result.rows;
 
-        return res.json(bookings);
+        return res.json(booking);
 
     } catch (error) {
         console.error(error);
@@ -124,12 +124,11 @@ export const getOneBooking = async (req, res) => {
         const bookings = result.rows;
 
         if (bookings.length === 0) {
-            result res.status(404).json({
+            return res.status(404).json({
                 error: "Booking not found"
             });
         }
-
-        return res.json(booking[0]);
+        return res.json(bookings[0]);
 
     } catch (error) {
         console.error(error);
@@ -148,7 +147,7 @@ export const cancelBooking = async (req, res) => {
     try {
         const { id } = req.params;
 
-        await connection.query("BIGIN")
+        await connection.query("BEGIN")
 
         const result = await connection.query(
             "SELECT * FROM bookings WHERE id = $1 AND attendee_id = $2 FOR UPDATE",
@@ -176,7 +175,12 @@ export const cancelBooking = async (req, res) => {
         }
 
         await connection.query(
-            "UPDATE events SET ticket_sold = tickets_sold - $1 WHERE id = $2",
+            "UPDATE bookings SET status = 'cancelled' WHERE id = $1",
+            [id]
+        );
+
+        await connection.query(
+            "UPDATE events SET tickets_sold = tickets_sold - $1 WHERE id = $2",
             [booking.quantity, booking.event_id]
         )
 

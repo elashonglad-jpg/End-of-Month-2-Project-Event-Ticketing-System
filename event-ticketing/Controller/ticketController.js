@@ -81,7 +81,7 @@ export const verifyTicket = async (req, res) => {
     } catch (error) {
         //log database error and return server error response
        // console.error("Error verifying ticket:", error);
-       onsole.log("Error verifying ticket:", error.code, error.message);
+        console.log("Error verifying ticket:", error.code, error.message);
         return res.status(500).json({ error: "Could not verify ticket" });
     }
 };

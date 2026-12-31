@@ -92,8 +92,8 @@ export const loginUser = async (req, res) => {
 export const getAllUsers = async (req, res) => {
     try {
         const users = await pool.query(
-            "SELECT id, fullname, email, password, role, is_active, created_at FROM users")
-        return res.json(users);
+            "SELECT id, fullname, email, role, is_active, created_at FROM users")
+        return res.json(users.rows);
     } catch (error) {
         console.error(error)
         return res.status(500).json({ error: "Could not get users" })

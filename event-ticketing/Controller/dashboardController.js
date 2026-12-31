@@ -6,7 +6,7 @@ export const getMyEventsDashboard = async (req, res) => {
         const { id } = req.params;
 
         const result = await database.query(
-            `SELECT id, title, capacity, ticket_sold
+            `SELECT id, title, capacity, tickets_sold
             FROM events
             WHERE id = $1 AND organiser_id = $2`,
             [id, req.user.id]
@@ -28,7 +28,7 @@ export const getMyEventsDashboard = async (req, res) => {
                 COALESCE(
                     SUM(
                         CASE
-                            WHEN b.status = 'confirmed' THEN 1
+                            WHEN b.status = 'confirmed' THEN b.quantity
                             ELSE 0
                         END
                     ), 0

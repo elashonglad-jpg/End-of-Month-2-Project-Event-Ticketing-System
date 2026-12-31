@@ -112,6 +112,19 @@ export const initiatePayment = async (req, res) => {
             });
         }
 
+        if (!mpesaResponse.CheckoutRequestID) {
+            return res.status(502).json({
+                error: "M-pesa did not return a checkout request"
+            });
+        }
+
+        await database.query(
+            `INSERT INTO payments
+             (booking_id, amount, status, checkout_request_id)
+             VALUES ($1, $2, 'pending', $3)`,
+            [booking_id, amount, mpesaResponse.CheckoutRequestID]
+        );
+
         return res.status(200).json({
             message: "M-pesa payment request sent",
             data: mpesaResponse

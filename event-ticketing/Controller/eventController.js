@@ -4,9 +4,9 @@ import database from "../Db/database.js";
 export const getAllEvents = async (req, res) => {
     try {
         const result = await database.query(
-            `SELECT e.id, e.title, e.description, e.event, e.venue,
-                    e.capacity, e.ticket_price, e.ticket_sold, e.status,
-                    e.fullname AS organiser
+            `SELECT e.id, e.title, e.description, e.event_date, e.venue,
+                    e.capacity, e.ticket_price, e.tickets_sold, e.status,
+                    u.fullname AS organiser
                 FROM events e
                 JOIN users u ON e.organiser_id = u.id
                 WHERE e.status = 'upcoming' AND e.event_date >= NOW()
@@ -105,7 +105,7 @@ export const addEvent = async (req, res) => {
             capacity === undefined || ticket_price === undefined) {
 
                 return res.status(400).json({
-                    error: "Title, date, vanue, capacity and ticket price are required"
+                    error: "Title, date, venue, capacity and ticket price are required"
                 });
             }
 
@@ -166,8 +166,8 @@ export const updateEvent = async (req, res) => {
         const events = result.rows;
 
         if (events.length === 0) {
-            return res,status(404).json({
-                error: "Event not found pr you do not own this event"
+            return res.status(404).json({
+                error: "Event not found or you do not own this event"
             })
         }
 
@@ -196,7 +196,7 @@ export const updateEvent = async (req, res) => {
                 [
                     title ?? event.title,
                     description ?? event.description,
-                    event_date ?? event_date,
+                    event_date ?? event.event_date,
                     venue ?? event.venue,
                     newCapacity,
                     ticket_price === undefined
@@ -239,7 +239,7 @@ export const deleteEvent = async (req, res) =>{
         }
 
         const bookingResult = await database.query(
-            "SELECT id FROM bookings WHERE event_id = $1 AND status = 'Confirmed'",
+            "SELECT id FROM bookings WHERE event_id = $1 AND status = 'confirmed'",
             [id]
         )
 
@@ -247,9 +247,14 @@ export const deleteEvent = async (req, res) =>{
 
         if (bookings.length > 0) {
             return res.status(409).json({
-                error: "Cannot delet an event with confirmed bookings. Cancel it insted."
+                error: "Cannot delete an event with confirmed bookings. Cancel it instead."
             })
         }
+
+        await database.query(
+            "DELETE FROM events WHERE id = $1 AND organiser_id = $2",
+            [id, req.user.id]
+        );
 
         return res.json({
             Message: "Event deleted successfully"
