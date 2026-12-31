@@ -2,9 +2,7 @@ import  express from 'express'
 import chalk from "chalk"
 import dotenv from 'dotenv'
 import pool from './Db/database.js'
-
-dotenv.config()
-
+import cors from "cors"
 import userRoutes from "./Routes/userRoutes.js"
 import ticketRoutes from "./Routes/ticketRoutes.js"
 import eventRoutes from "./Routes/eventRoutes.js"
@@ -12,9 +10,13 @@ import bookingRoutes from "./Routes/bookingRoutes.js"
 import paymentRoutes from "./Routes/paymentRoutes.js"
 import dashboardRoutes from "./Routes/dashboardRoutes.js"
 
-const PORT = Number(process.env.PORT) || 3001
-const app = express()
+dotenv.config()
 
+
+const PORT = Number(process.env.PORT) || 3002
+const app = express()
+app.use(cors())
+app.use(express.json())
 
 //middleware
 app.use(express.json())
