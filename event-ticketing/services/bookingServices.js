@@ -57,6 +57,9 @@ export async function deleteCancelledBooking(bookingId, attendeeId) {
       await client.query("ROLLBACK");
       return null;
     }
+    // Remove related rows first so foreign key constraints do not block deletion.
+    await client.query("DELETE FROM ticket_email_jobs WHERE booking_id=$1", [bookingId]);
+    await client.query("DELETE FROM tickets WHERE booking_id=$1", [bookingId]);
     await client.query("DELETE FROM payments WHERE booking_id=$1 AND status<>'confirmed'", [bookingId]);
     await client.query("DELETE FROM bookings WHERE id=$1 AND attendee_id=$2 AND status='cancelled'", [bookingId, attendeeId]);
     await client.query("COMMIT");
