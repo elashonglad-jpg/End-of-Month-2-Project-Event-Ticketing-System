@@ -162,6 +162,13 @@ async function loadBookings() {
         await loadEvents();
         notice("Booking cancelled. Tickets are available again.");
       }]
+    ] : booking.status === "cancelled" ? [
+      ["Delete", async () => {
+        if (!confirm("Delete this cancelled booking?")) return;
+        await api(`/bookings/${booking.id}`, "DELETE");
+        await loadBookings();
+        notice("Cancelled booking deleted.");
+      }]
     ] : [];
     item(list, `${booking.title} · ${booking.quantity} ticket(s) · ${booking.status} · KSh ${booking.total_amount}`, actions);
   }

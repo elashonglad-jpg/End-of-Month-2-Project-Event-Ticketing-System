@@ -44,3 +44,27 @@ export async function cancelBooking(bookingId, attendeeId) {
   );
   return result.rows[0];
 }
+
+export async function deleteCancelledBooking(bookingId, attendeeId) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const booking = await client.query(
+      "SELECT id FROM bookings WHERE id=$1 AND attendee_id=$2 AND status='cancelled' FOR UPDATE",
+      [bookingId, attendeeId]
+    );
+    if (!booking.rows[0]) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+    await client.query("DELETE FROM payments WHERE booking_id=$1 AND status<>'confirmed'", [bookingId]);
+    await client.query("DELETE FROM bookings WHERE id=$1 AND attendee_id=$2 AND status='cancelled'", [bookingId, attendeeId]);
+    await client.query("COMMIT");
+    return { id: bookingId };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}

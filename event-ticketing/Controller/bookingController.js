@@ -1,4 +1,4 @@
-import { createBooking, listMyBookings, cancelBooking } from "../services/bookingServices.js";
+import { createBooking, listMyBookings, cancelBooking, deleteCancelledBooking } from "../services/bookingServices.js";
 
 export async function addBooking(req, res) {
   const eventId = Number(req.body.event_id); const quantity = Number(req.body.quantity);
@@ -29,5 +29,18 @@ export async function cancelMyBooking(req, res) {
   } catch (error) {
     console.error(error.message);
     return res.status(500).json({ error: "Could not cancel booking." });
+  }
+}
+
+export async function removeCancelledBooking(req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: "Enter a valid booking id." });
+  try {
+    const booking = await deleteCancelledBooking(id, req.user.id);
+    if (!booking) return res.status(404).json({ error: "Cancelled booking not found." });
+    return res.json({ message: "Cancelled booking deleted." });
+  } catch (error) {
+    console.error(error.message);
+    return res.status(500).json({ error: "Could not delete booking." });
   }
 }
