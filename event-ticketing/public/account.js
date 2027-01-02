@@ -1,7 +1,12 @@
+const lastEmail = localStorage.getItem("ticketingLastEmail");
+const loginEmail = document.querySelector("#login-email");
+if (lastEmail && loginEmail) loginEmail.value = lastEmail;
+
 async function sendForm(form, url, message, onSuccess) {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(form));
+    if (data.email) localStorage.setItem("ticketingLastEmail", data.email.trim());
     message.textContent = "Please wait...";
     try {
       const response = await fetch(url, {
